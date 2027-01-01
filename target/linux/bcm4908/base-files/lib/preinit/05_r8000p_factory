@@ -102,26 +102,26 @@ r8000p_factory() {
 
 	# Regulatory country for the firmware AND for 03_wireless. The BCM4366
 	# firmware only brings up its 5 GHz channels for a country its CLM data
-	# actually covers; this unit's factory ccode (CA on block 1, the Q2
-	# placeholder on blocks 2/3) is not one it accepts, so the country is
-	# set explicitly rather than derived from the factory blocks. US (FCC)
-	# is what this firmware build accepts and is also correct for the
-	# unit's operating location. See the normalization block below.
+	# actually covers; the stock factory blocks carry ccode=CA (block 1) and
+	# the Q2 placeholder (blocks 2/3), neither of which it accepts, so the
+	# country is set explicitly rather than derived from the factory blocks.
+	# US (FCC) is what this firmware build accepts for full 5 GHz operation.
+	# See the normalization block below.
 	country="US"
 
 	# Force every radio block to ccode=US / regrev=0. Why: the BCM4366 firmware
 	# (2021 build 10.10.122.303, FWID 01-ccd91e51) only enables its 5 GHz
-	# channels for a country its CLM data covers. The factory blocks carry
-	# ccode=CA (block 1) and ccode=Q2 (blocks 2/3, a vendor placeholder) with
-	# factory regrev 923/905; that combination leaves the radios in the world
-	# regulatory domain (iw reg get shows "country 99: DFS-UNSET", 5 GHz clamped
-	# to 20 dBm) and 5 GHz AP startup is refused - first "brcmf_cfg80211_
+	# channels for a country its CLM data covers. The stock factory blocks
+	# carry ccode=CA (block 1) and ccode=Q2 (blocks 2/3, a vendor placeholder)
+	# with factory regrev 923/905; that combination leaves the radios in the
+	# world regulatory domain (iw reg get shows "country 99: DFS-UNSET", 5 GHz
+	# clamped to 20 dBm) and 5 GHz AP startup is refused - first "brcmf_cfg80211_
 	# start_ap: Set Channel failed ... -52", and once regrev is zeroed,
 	# "nl80211: (extension) channel is disabled". The "no clm_blob available"
 	# line in dmesg is a red herring: the clm blob is optional (the driver logs
 	# "limited channels" and carries on). The working combination is
 	# ccode=US, regrev=0: with it all three radios come up at full power
-	# (31 dBm) and 5 GHz runs VHT80 (verified: 2.4G ch1 HT20, 5G-low ch36 VHT80,
+	# (31 dBm) and 5 GHz runs VHT80 (2.4G ch1 HT20, 5G-low ch36 VHT80,
 	# 5G-high ch153 VHT80, all AP-ENABLED). The wireless-config country set by
 	# 03_wireless does NOT rescue this on its own - it only feeds cfg80211,
 	# which the firmware overrides with the NVRAM ccode.

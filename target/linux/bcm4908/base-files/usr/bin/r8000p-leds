@@ -150,6 +150,7 @@ toggle_wps() {
 }
 
 boot_power() {
+	local t up
 	# Boot indication: power-amber carries the DTS default-on trigger (lights at
 	# kernel probe). Take it over, hold amber while the system boots, and switch
 	# to white once a radio is actually up — or after a 90 s cap so a radio-less
@@ -173,15 +174,15 @@ boot_power() {
 		done
 		[ "$up" = "1" ] && break
 		t=$((t + 1))
-	sleep 2
+		sleep 2
 	done
 	led power 9
 	led power-amber 0
 }
 
 run_loop() {
-	local prev_st="" prev_rx="" st fiveg n i c ch w2 w51 w52 wg tri_prev=""
-	local pw pwp cw cwp last_act=0
+	local prev_st="" prev_rx="" st fiveg n i c ch w2 w51 w52 wg prev_rx_now=""
+	local pw pwp cw cwp oldIFS now last_act=0
 
 	# seed button state (idle = high, active-low)
 	cw=$(cat "/sys/class/gpio/gpio$BTN_WIFI/value" 2>/dev/null || echo 1)
@@ -283,7 +284,7 @@ run_loop() {
 
 		# --- USB: the usbport trigger owns the LED when bound; otherwise poll presence ---
 		if ! grep -q '\[usbport\]' /sys/class/leds/usb/trigger 2>/dev/null; then
-			if usb_present; then st="$st usb=1"; else st="$st usb=0"; fi
+			if usb_present; then st="$st usb=9"; else st="$st usb=0"; fi
 		fi
 
 		# power stays solid white while the panel is enabled — set here (not only in
@@ -293,7 +294,7 @@ run_loop() {
 
 		# --- apply on change only ---
 		if [ "$st" != "$prev_st" ]; then
-			oldIFS=$IFS
+			oldIFS="$IFS"
 			IFS=' '
 			for pair in $st; do
 				[ -n "$pair" ] || continue

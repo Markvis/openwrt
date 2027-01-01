@@ -1,22 +1,24 @@
 From: Markvis <mf_github@mfavis.com>
-Subject: [PATCH] arm64: dts: broadcom: netgear-r8000p: enable PCIe + map stock tail partitions
+Subject: [PATCH] arm64: dts: broadcom: bcm4908: r8000p: enable PCIe + map stock partitions
 
 Enable the three PCIe controllers on the Netgear R8000P (stock DHD
 stack shows three radios, DHD0/1/2; TechInfoDepot lists all three as
 the same BCM4366-class part, PCIe id 14e4:4365).
 
-Map the stock firmware's tail partitions (offsets from the stock boot
-log "Creating 14 MTD partitions on brcmnand.0" map) read-only so the
-per-unit factory calibration in misc1 stays reachable from userspace
-and can never be written:
+Map the stock firmware's tail partitions read-only so the per-unit
+factory data stays reachable from userspace and can never be written.
+The factory NVRAM is the file .kernel_nvram.setting on the JFFS2
+"data" partition -- the preinit NVRAM hook reads it from there; misc1
+holds UBI headers, not NVRAM. Offsets from the stock boot log
+"Creating 14 MTD partitions on brcmnand.0" map:
 
-  misc1  0x4500000-0x4900000  (4 MiB)  factory NVRAM (nvram.nvm)
+  misc1  0x4500000-0x4900000  (4 MiB)
   misc2  0x4900000-0x4a00000  (1 MiB)
   misc3  0x4a00000-0x4e00000  (4 MiB)
   misc5  0x4e00000-0x5200000  (4 MiB)
   misc6  0x5200000-0x5300000  (1 MiB)
   misc7  0x5300000-0x5700000  (4 MiB)
-  data   0x5700000-0x7f00000  (40 MiB)
+  data   0x5700000-0x7f00000  (40 MiB)  factory NVRAM
 
 The stock "nvram" partition (0x0-0x100000) is already mapped as
 "cferom", and the stock image/bootfs/rootfs region (0x100000-0x4500000)
@@ -24,8 +26,8 @@ is already covered by the "firmware" container.
 
 Signed-off-by: Markvis <mf_github@mfavis.com>
 ---
---- a/arch/arm64/boot/dts/broadcom/bcmbca/bcm4906-netgear-r8000p.dts	2026-12-29 11:05:19.700008766 +0000
-+++ b/arch/arm64/boot/dts/broadcom/bcmbca/bcm4906-netgear-r8000p.dts	2026-12-29 11:05:58.156944503 +0000
+--- a/arch/arm64/boot/dts/broadcom/bcmbca/bcm4906-netgear-r8000p.dts
++++ b/arch/arm64/boot/dts/broadcom/bcmbca/bcm4906-netgear-r8000p.dts
 @@ -166,5 +166,69 @@
  			label = "firmware";
  			reg = <0x100000 0x4400000>;
@@ -34,8 +36,8 @@ Signed-off-by: Markvis <mf_github@mfavis.com>
 +		/*
 +		 * Stock tail partitions (offsets from the stock boot log
 +		 * "Creating 14 MTD partitions on brcmnand.0" map), mapped
-+		 * read-only so the per-unit factory calibration in misc1 can
-+		 * be read by the preinit NVRAM hook but never written.
++		 * read-only: the factory NVRAM on the "data" partition stays
++		 * readable by the preinit hook and can never be written.
 +		 */
 +		partition@4500000 {
 +			label = "misc1";

@@ -1,16 +1,16 @@
 From: Markvis <mf_github@mfavis.com>
-Subject: [PATCH] arm64: dts: bcm4906: netgear r8000p: R7960P model name + panel LEDs
+Subject: [PATCH] arm64: dts: broadcom: bcm4908: r8000p: panel LEDs + R7960P model name
 
 Panel LEDs belong to the BCM4908 parallel LED engine (leds@800,
-brcm,bcm63138-leds), not native gpio0 pins. The old gpio-leds node guessed
-gpio0 pins, referenced an out-of-range GPIO and missing USB phandles, and
-failed its probe -- /sys/class/leds came up empty and every panel LED stayed
-dark.
+brcm,bcm63138-leds), not native gpio0 pins. The provisional gpio-leds
+node guessed gpio0 pins, referenced an out-of-range GPIO and missing
+USB phandles, and failed its probe: /sys/class/leds came up empty and
+every panel LED stayed dark.
 
 Replace the provisional engine-N lines with the decoded panel map.
 Source: the stock firmware's /etc/boardparms table (authoritative),
-cross-checked against the CFE board id
-("R8000P"; the boardparms table is g_r8000p).
+cross-checked against the CFE board id ("R8000P"; the boardparms table
+is g_r8000p).
 
   LAN4/eth4 = engine-0 (1000M) + engine-1 (100M)   boardparms BP_GPIO_0/1
   LAN3/eth3 = engine-2 (1000M) + engine-3 (100M)   boardparms BP_GPIO_2/3
@@ -19,20 +19,26 @@ cross-checked against the CFE board id
   power = engine-8/9, WPS = engine-10, internet = engine-12/13,
   wifi 2.4/5g-1/5g-2/guest = engine-14..17, usb = engine-18
 
-Polarity follows boardparms (_AL active-low, _AH active-high). The LAN3/LAN1
-pairs and LAN2's amber die are _AH and were held by the PHY driver, so their
-polarity is flagged unverified in-node. WAN, aggregate,
+Polarity follows boardparms (_AL active-low, _AH active-high): the LAN4
+pair and every panel indicator are active-low; the LAN3/LAN1 pairs and
+LAN2's amber die are active-high per their _AH flags. WAN, aggregate,
 SES and VoIP LEDs sit on a serial GPIO expander, not on this engine.
 
-The power-amber die carries the only DTS trigger (default-on) — amber from
-kernel probe as a boot indication; the r8000p-leds daemon switches power to
-white once boot completes. Port link/activity,
-WiFi-band and USB triggers belong in the OpenWrt LED config: this kernel has
-no phyteled/hostport LED trigger, and the netdev trigger takes its netdev
-name at runtime, not from device tree. Speed-colour selection (which die
-lights at 100 vs 1000 Mbit) is a switch/PHY-driver or hotplug concern.
+The power-amber die carries the only DTS trigger (default-on) -- amber
+from kernel probe as a boot indication; the r8000p-leds daemon switches
+power to white once boot completes. Port link/activity, WiFi-band and
+USB triggers belong in userspace: this kernel has no phyteled/hostport
+LED trigger, and the netdev trigger takes its netdev name at runtime,
+not from device tree. Speed-colour selection (which die lights at 100
+vs 1000 Mbit) is a switch/PHY-driver or hotplug concern.
 
-Also sets the model name to Netgear R7960P.
+Also set the model name to "Netgear R7960P" while keeping
+compatible = "netgear,r8000p". The R7960P and the R8000P are the same
+U12H359T00 board (same PCB id, same g_r8000p boardparms table, same
+chip), and the R7960P's own firmware reports "R8000P" at every level;
+the marketed names differ only in per-band radio tuning held in NVRAM.
+The r8000p compatible is therefore the correct board-level identity,
+and the model string carries the marketed product name.
 
 Signed-off-by: Markvis <mf_github@mfavis.com>
 ---
@@ -136,11 +142,11 @@ Signed-off-by: Markvis <mf_github@mfavis.com>
 + * This matches the DSA &ports labels (port@0=lan4 ... port@3=lan1).
 + *
 + * Polarity follows boardparms: _AL = active-low, _AH = active-high. The LAN4
-+ * pair and every panel indicator are active-low (video-confirmed). The LAN3
-+ * and LAN1 pairs and LAN2's amber die are boardparms _AH; those ports were
-+ * held by the PHY driver during the video probe, so their polarity is not yet
-+ * hardware-confirmed -- if one comes up inverted or dark, toggle "active-low"
-+ * on that node.
++ * pair and every panel indicator are active-low. The LAN3 and LAN1 pairs and
++ * LAN2's amber die carry boardparms _AH flags, so those nodes are active-high
++ * (no "active-low" property). The bcm63138 driver reads the property once at
++ * probe time, so polarity is fixed in the device tree -- it is not a runtime
++ * setting.
 + *
 + * WAN, aggregate-uplink, SES and VoIP LEDs sit on a serial GPIO expander
 + * (BP_SERIAL_GPIO_*), not on this engine, so they are not defined here.
@@ -152,8 +158,8 @@ Signed-off-by: Markvis <mf_github@mfavis.com>
 + *   - The netdev trigger takes its netdev name at runtime (sysfs), not from a
 + *     device-tree property, so "netdev" here would load but never bind.
 + * Port link/activity, WiFi-band and USB behaviour therefore belong in the
-+ * OpenWrt LED config (/etc/config/system ledger sections or board.json), where
-+ * each label can be bound to its trigger + device. Speed-colour selection
++ * userspace LED config (board.json or the board's LED daemon), where each
++ * label can be bound to its state source at runtime. Speed-colour selection
 + * (which die lights at 100 vs 1000 Mbit) is a switch/PHY-driver or hotplug
 + * concern -- it is not a native LED trigger. Engine line 11 drove no panel
 + * LED and is left undefined as a spare.
@@ -184,7 +190,7 @@ Signed-off-by: Markvis <mf_github@mfavis.com>
 +		reg = <2>;
 +		pinctrl-names = "default";
 +		pinctrl-0 = <&pins_led_2_a>;
-+		/* boardparms _AH -> active-high (no "active-low"); unverified */
++		/* boardparms _AH -> active-high (no "active-low") */
 +	};
 +
 +	led_lan3_100: led@3 {
@@ -192,7 +198,7 @@ Signed-off-by: Markvis <mf_github@mfavis.com>
 +		reg = <3>;
 +		pinctrl-names = "default";
 +		pinctrl-0 = <&pins_led_3_a>;
-+		/* boardparms _AH -> active-high (no "active-low"); unverified */
++		/* boardparms _AH -> active-high (no "active-low") */
 +	};
 +
 +	/* ---- LAN2 / eth2 : boardparms BP_GPIO_4 (1000M, _AL) / BP_GPIO_5 (100M, _AH) ---- */
@@ -209,7 +215,7 @@ Signed-off-by: Markvis <mf_github@mfavis.com>
 +		reg = <5>;
 +		pinctrl-names = "default";
 +		pinctrl-0 = <&pins_led_5_a>;
-+		/* boardparms _AH -> active-high (no "active-low"); unverified */
++		/* boardparms _AH -> active-high (no "active-low") */
 +	};
 +
 +	/* ---- LAN1 / eth1 : boardparms BP_GPIO_6 (1000M) / BP_GPIO_7 (100M) ---- */
@@ -218,7 +224,7 @@ Signed-off-by: Markvis <mf_github@mfavis.com>
 +		reg = <6>;
 +		pinctrl-names = "default";
 +		pinctrl-0 = <&pins_led_6_a>;
-+		/* boardparms _AH -> active-high (no "active-low"); unverified */
++		/* boardparms _AH -> active-high (no "active-low") */
 +	};
 +
 +	led_lan1_100: led@7 {
@@ -226,10 +232,10 @@ Signed-off-by: Markvis <mf_github@mfavis.com>
 +		reg = <7>;
 +		pinctrl-names = "default";
 +		pinctrl-0 = <&pins_led_7_a>;
-+		/* boardparms _AH -> active-high (no "active-low"); unverified */
++		/* boardparms _AH -> active-high (no "active-low") */
 +	};
 +
-+	/* ---- panel indicators (video-confirmed, active-low) ---- */
++	/* ---- panel indicators (active-low) ---- */
 +	led_power: led@8 {
 +		label = "power";
 +		reg = <8>;

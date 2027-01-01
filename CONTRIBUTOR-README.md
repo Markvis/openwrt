@@ -2,7 +2,7 @@
 
 **Status:** complete and hardware-verified on a real unit — boots, all three Wi-Fi
 radios up, panel LEDs and front-panel buttons work, sysupgrade works. The branch
-`r7960p-port` is the source material for an upstream OpenWrt contribution. This
+`r7960p-port-rebased` is the source material for an upstream OpenWrt contribution. This
 README is the handoff: what exists, what is already known, and what is left before
 it can be submitted upstream.
 
@@ -84,7 +84,7 @@ blocks `1:`/`2:`/`3:` do not map to PCI domains in order. The corrected mapping
 `05_r8000p_factory` preinit hook repacks the stock blocks into that layout. Get
 this wrong and the radios transmit through the wrong band's filter.
 
-## What is in the branch (17 files, +1,296/−2 over the merge base)
+## What is in the branch (17 files, +1,587/−1 over the merge base)
 
 ### ⚠️ Read this first: part of this is not yours to submit
 
@@ -131,7 +131,6 @@ fast route, a big series is the slow one.
 | File | What it does |
 |---|---|
 | `mac80211/patches/brcm/920-brcmfmac-treat-empty-firmware-as-not-found` | brcmfmac robustness fix |
-| `mac80211/Makefile` | release bump |
 
 ## Upstream readiness — cleanup status
 
@@ -143,10 +142,12 @@ fast route, a big series is the slow one.
   platform patches (720/800/801, iwinfo) keep his sign-off — don't re-author those.
 - **Internal references.** Milestone codes, the engine-sweep-video references, the
   decode date and the private-repo pointer are gone from the DTS patches (726/727),
-  the LED init script and every commit message. *Caveat:* the DTS-comment edits kept
-  line counts (hunks stay structurally valid) but no full rebuild has re-confirmed
-  the patches apply — comment-only changes should produce identical binaries, yet
-  verify on the first build.
+  the LED init script and every commit message. An upstream-standards review pass
+  followed: mainline-style DTS patch subjects (`arm64: dts: broadcom: bcm4908:`),
+  the corrected partition rationale (factory NVRAM on the "data" partition, not
+  misc1), the model/compatible justification in patch 726, process-narrative
+  comments removed, and a full clean rebuild confirming every patch applies from
+  scratch.
 
 **Still required — genuine upstream decisions (contributor / maintainer call):**
 
@@ -186,7 +187,9 @@ make -j$(nproc)
 Flash via CFE TFTP or sysupgrade. **Verified on hardware:** boots; all three
 BCM4366 radios up (2.4 + 5G-low + 5G-high, VHT80); panel LEDs correct; WiFi/WPS
 buttons + triangle work; the rear-panel LED on/off slider blanks and restores
-the whole panel; sysupgrade works.
+the whole panel; sysupgrade works. *Note:* the flashed image predates the final
+review pass — the branch's procd init script and the USB-LED brightness fix have
+not been re-flashed/re-tested on hardware yet.
 
 ## Recommended PR strategy
 
